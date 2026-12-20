@@ -1,308 +1,579 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WorkLog – 1-minute daily log, year-end proof of work</title>
-<meta name="claude:search" content="A personal work journal. Type what you did today (one task per line) and it saves automatically in under a minute. At year end it builds a report of tasks, hours, categories, monthly activity and wins that can be copied or downloaded and shared with a manager. Similar to a brag document or daily standup log.">
-<style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#16191f;--mut:#667085;--line:#e4e7ec;--acc:#2f5bea;--acc2:#e8eeff;--win:#e8a200;--ok:#14804a;--bad:#c0362c}
-@media(prefers-color-scheme:dark){:root{--bg:#101318;--card:#181c23;--ink:#eceff4;--mut:#98a2b3;--line:#2a303a;--acc:#7b9bff;--acc2:#222b4a;--win:#f5b83d;--ok:#4cc38a;--bad:#ff7a70}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<style>
-.wrap{max-width:860px;margin:0 auto;padding:16px 14px 60px}
-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-h1{font-size:20px;margin:0}h1 small{display:block;font-size:12px;font-weight:400;color:var(--mut)}
-#status{font-size:12px;color:var(--mut)}#status.ok{color:var(--ok)}
-nav{display:flex;gap:6px;margin-bottom:14px}
-nav button{flex:1;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
-nav button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-textarea,input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
-textarea{min-height:92px;resize:vertical}
-textarea:focus,input:focus,select:focus{outline:2px solid var(--acc);border-color:transparent}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
-.chip.on{background:var(--acc2);border-color:var(--acc);color:var(--acc);font-weight:600}
-.btn{border:0;background:var(--acc);color:#fff;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
-.btn.sec{background:var(--acc2);color:var(--acc)}
-.hint{font-size:12px;color:var(--mut)}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:var(--mut)}
-.item{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
-.item:first-child{border-top:0}.item .t{flex:1;min-width:0;overflow-wrap:anywhere}
-.tag{font-size:11px;color:var(--mut);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:6px;white-space:nowrap}
-.ib{border:0;background:none;color:var(--mut);cursor:pointer;font-size:16px;padding:2px 6px}.ib.star.on{color:var(--win)}
-.bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.bar .l{width:150px;flex:none}.bar .n{width:34px;text-align:right;color:var(--mut)}
-.bar .tr{flex:1;background:var(--bg);border-radius:6px;height:12px;overflow:hidden}.bar .tr i{display:block;height:100%;background:var(--acc);border-radius:6px}
-.months{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:90px}
-.months div{background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}.mlab{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;font-size:11px;color:var(--mut);text-align:center}
-h2{font-size:15px;margin:0 0 8px}h3{font-size:13px;margin:12px 0 4px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-.sugg{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}.toast.show{opacity:1}
-pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font:13px/1.5 ui-monospace,Menlo,monospace;max-height:340px;overflow:auto}
-.hidden{display:none}
-</style>
-<div class="wrap">
-<header>
-  <h1>WorkLog <small>Log today in under a minute. Prove your year in one click.</small></h1>
-  <div id="status">Loading…</div>
-</header>
-<nav><button id="tabToday" class="on">Today</button><button id="tabYear">Year-end report</button></nav>
-
-<section id="viewToday">
-  <div class="stats" id="todayStats"></div>
-  <div class="card">
-    <h2>What did you do? <span class="hint">One task per line. Press Ctrl/Cmd+Enter to save.</span></h2>
-    <textarea id="q" placeholder="Fixed payment reconciliation mismatch 2h&#10;* Closed vendor onboarding for 3 clients&#10;Trained new joiner on reporting tool 1h&#10;Weekly sync with ops team 30m"></textarea>
-    <div class="hint" style="margin:6px 0">Tips: start a line with <b>*</b> to mark it as a <b>win</b>. End with <b>2h</b> or <b>30m</b> for time. Category is guessed, or tap one below.</div>
-    <div class="row" id="cats"></div>
-    <div class="row" style="margin-top:10px">
-      <input type="date" id="d" style="width:auto">
-      <button class="btn" id="add">Save</button>
-      <span class="hint" id="saveHint"></span>
-    </div>
-    <div class="sugg" id="sugg"></div>
-  </div>
-  <div class="card"><h2 id="listTitle">Today</h2><div id="list"></div></div>
-</section>
-
-<section id="viewYear" class="hidden">
-  <div class="card row">
-    <select id="yr" style="width:auto"></select>
-    <select id="per" style="width:auto">
-      <option value="all">Whole year</option><option value="q1">Q1 (Jan–Mar)</option><option value="q2">Q2 (Apr–Jun)</option>
-      <option value="q3">Q3 (Jul–Sep)</option><option value="q4">Q4 (Oct–Dec)</option><option value="h1">H1 (Jan–Jun)</option><option value="h2">H2 (Jul–Dec)</option>
-    </select>
-    <input id="role" placeholder="Your name / role (optional, shown in report)" style="flex:1;min-width:180px">
-  </div>
-  <div class="stats" id="yStats"></div>
-  <div class="card"><h2>Where my time and effort went</h2><div id="catBars"></div></div>
-  <div class="card"><h2>Activity by month</h2><div class="months" id="mBars"></div><div class="mlab" id="mLab"></div></div>
-  <div class="card"><h2>Key wins</h2><div id="wins"></div></div>
-  <div class="card">
-    <h2>Share with your supervisor</h2>
-    <div class="row"><button class="btn" id="copyMd">Copy report</button><button class="btn sec" id="dlMd">Download .md</button><button class="btn sec" id="dlCsv">Download .csv</button><button class="btn sec" id="showFull">Preview report</button></div>
-    <div class="hint" style="margin-top:6px">Paste the copied report into an email, appraisal form or 1:1 doc. The CSV opens in Excel.</div>
-    <pre id="prev" class="hidden"></pre>
-  </div>
-  <div class="card"><h2>Backup</h2>
-    <div class="row"><button class="btn sec" id="dlJson">Export backup (.json)</button><label class="btn sec" style="cursor:pointer">Import backup<input type="file" id="imp" accept=".json,application/json" style="display:none"></label></div>
-    <div class="hint" style="margin-top:6px">Your log is private to you. It saves to your account automatically and is also kept on this device.</div>
-  </div>
-</section>
-</div>
-<div class="toast" id="toast"></div>
-
-<script>
-const CATS=[["delivery","Delivery"],["fix","Fixes & issues"],["support","Support & collaboration"],["meeting","Meetings"],["plan","Planning & admin"],["learn","Learning"],["other","General"]];
-const CAT=Object.fromEntries(CATS);
-const KW={fix:/\b(fix|fixed|bug|issue|resolv|debug|incident|escalat|defect|error|rectif)/i,meeting:/\b(meeting|call|sync|standup|stand-up|discuss|huddle|review meeting|town ?hall)/i,learn:/\b(learn|course|training|study|certif|workshop|webinar|read)/i,support:/\b(help|support|train|mentor|onboard|coach|coordinat|client|customer|stakeholder|assist|guid)/i,plan:/\b(plan|report|update|track|document|email|admin|schedule|approv|invoice|mis\b|review|audit|follow.?up)/i,delivery:/\b(deliver|build|built|develop|implement|release|launch|complet|prepar|creat|wrote|draft|design|deploy|closed|finish|submitted|process)/i};
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const pad=n=>String(n).padStart(2,"0");
-const dstr=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
-const today=()=>dstr(new Date());
-const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-const LS="worklog_entries_v1", LSR="worklog_role_v1";
-let entries=new Map(), pickedCat=null, colRef=null, dbh=null, uid=null, synced=false, dl=null;
-
-function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||"[]")}catch(e){return []}}
-function lsSave(){try{localStorage.setItem(LS,JSON.stringify([...entries.values()]))}catch(e){}}
-function setStatus(t,ok){const s=$("status");s.textContent=t;s.className=ok?"ok":""}
-function toast(t){const x=$("toast");x.textContent=t;x.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>x.classList.remove("show"),2200)}
-
-/* ---------- parsing ---------- */
-function guessCat(t){for(const k of ["fix","meeting","learn","support","plan","delivery"])if(KW[k].test(t))return k;return "other"}
-function parseLine(raw,cat){
-  let t=raw.trim(); if(!t)return null;
-  let win=false;
-  if(/^[*!★⭐]+/.test(t)){win=true;t=t.replace(/^[*!★⭐]+\s*/,"")}
-  t=t.replace(/^[-•·]\s*/,"");
-  if(/\(win\)|\[win\]/i.test(t)){win=true;t=t.replace(/\s*[\(\[]win[\)\]]/i,"")}
-  let hrs=null,m;
-  if((m=t.match(/[\s,(]+(\d+(?:\.\d+)?)\s?(h|hr|hrs|hours?)\)?\s*$/i))){hrs=parseFloat(m[1]);t=t.slice(0,m.index)}
-  else if((m=t.match(/[\s,(]+(\d+)\s?(m|min|mins|minutes?)\)?\s*$/i))){hrs=Math.round(parseInt(m[1],10)/60*100)/100;t=t.slice(0,m.index)}
-  t=t.trim(); if(!t)return null;
-  return {text:t,win,hrs,cat:cat||guessCat(t)};
-}
-
-/* ---------- storage ---------- */
-function mkId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
-function persist(e){
-  entries.set(e.id,e); lsSave();
-  if(colRef){setStatus("Saving…");colRef.doc(e.id).set(e).then(()=>setStatus("Saved ✓ to your account",true)).catch(()=>setStatus("Saved in this browser"))}
-  else setStatus("Saved in this browser")
-}
-function remove(id){
-  entries.delete(id); lsSave();
-  if(colRef)colRef.doc(id).delete().catch(()=>{});
-}
-function addEntries(text,date,cat){
-  const lines=text.split(/\n+/).map(l=>parseLine(l,cat)).filter(Boolean);
-  const base=Date.now();
-  lines.forEach((p,i)=>persist({id:mkId(),date,text:p.text,cat:p.cat,win:p.win,hrs:p.hrs,ts:base+i}));
-  return lines.length;
-}
-
-/* ---------- Today view ---------- */
-function streak(){
-  const days=new Set([...entries.values()].map(e=>e.date));let n=0;const d=new Date();
-  if(!days.has(dstr(d)))d.setDate(d.getDate()-1);
-  while(days.has(dstr(d))){n++;d.setDate(d.getDate()-1)}
-  return n;
-}
-function weekStart(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return dstr(d)}
-function renderToday(){
-  const all=[...entries.values()], dt=$("d").value||today();
-  const dayList=all.filter(e=>e.date===dt).sort((a,b)=>a.ts-b.ts);
-  const wk=all.filter(e=>e.date>=weekStart()).length, yr=all.filter(e=>e.date.slice(0,4)===today().slice(0,4)).length;
-  $("todayStats").innerHTML=[[streak(),"day streak"],[wk,"entries this week"],[yr,"entries this year"],[all.filter(e=>e.win&&e.date.slice(0,4)===today().slice(0,4)).length,"wins this year"]].map(([a,b])=>`<div class="stat"><b>${a}</b><span>${b}</span></div>`).join("");
-  $("listTitle").textContent=dt===today()?"Today":dt;
-  $("list").innerHTML=dayList.length?dayList.map(itemHtml).join(""):'<div class="hint">Nothing logged yet for this day.</div>';
-  // frequent suggestions
-  const cutoff=new Date();cutoff.setDate(cutoff.getDate()-90);
-  const freq={};all.filter(e=>e.date>=dstr(cutoff)).forEach(e=>{const k=e.text;freq[k]=(freq[k]||0)+1});
-  const top=Object.entries(freq).filter(([k,v])=>v>=2&&!dayList.some(e=>e.text===k)).sort((a,b)=>b[1]-a[1]).slice(0,6);
-  $("sugg").innerHTML=top.length?'<span class="hint" style="width:100%">Repeat a usual task (tap to add to the box):</span>'+top.map(([k])=>`<button class="chip" data-s="${esc(k)}">+ ${esc(k.length>46?k.slice(0,44)+"…":k)}</button>`).join(""):"";
-}
-function itemHtml(e){
-  return `<div class="item" data-id="${esc(e.id)}"><button class="ib star ${e.win?"on":""}" data-a="win" title="Mark as win">${e.win?"★":"☆"}</button><div class="t">${esc(e.text)}<span class="tag">${esc(CAT[e.cat]||"General")}</span>${e.hrs?`<span class="tag">${e.hrs}h</span>`:""}</div><button class="ib" data-a="del" title="Delete">✕</button></div>`;
-}
-function renderCats(){
-  $("cats").innerHTML='<span class="hint">Category:</span>'+CATS.map(([k,v])=>`<button class="chip ${pickedCat===k?"on":""}" data-c="${k}">${v}</button>`).join("")+(pickedCat?'<button class="chip" data-c="">auto</button>':"");
-}
-function save(){
-  const v=$("q").value;if(!v.trim()){toast("Type at least one task");return}
-  const n=addEntries(v,$("d").value||today(),pickedCat);
-  $("q").value="";$("q").dispatchEvent(new Event("input",{bubbles:true}));
-  $("saveHint").textContent=n+" saved";setTimeout(()=>$("saveHint").textContent="",2500);
-  renderToday();$("q").focus();
-}
-
-/* ---------- Report ---------- */
-const PER={all:[1,12],q1:[1,3],q2:[4,6],q3:[7,9],q4:[10,12],h1:[1,6],h2:[7,12]};
-function periodEntries(){
-  const y=$("yr").value,[a,b]=PER[$("per").value];
-  return [...entries.values()].filter(e=>{if(e.date.slice(0,4)!==y)return false;const m=+e.date.slice(5,7);return m>=a&&m<=b}).sort((x,y2)=>x.date<y2.date?-1:x.date>y2.date?1:x.ts-y2.ts);
-}
-function stats(list){
-  const days=new Set(list.map(e=>e.date)), hrs=list.reduce((s,e)=>s+(e.hrs||0),0);
-  const cat={};list.forEach(e=>{cat[e.cat]=(cat[e.cat]||0)+1});
-  const mon=Array(12).fill(0);list.forEach(e=>mon[+e.date.slice(5,7)-1]++);
-  return {days:days.size,hrs:Math.round(hrs*10)/10,cat,mon,wins:list.filter(e=>e.win),n:list.length};
-}
-function bars(obj,total){
-  const rows=Object.entries(obj).sort((a,b)=>b[1]-a[1]);if(!rows.length)return '<div class="hint">No entries in this period.</div>';
-  const max=rows[0][1];return rows.map(([k,v])=>`<div class="bar"><span class="l">${esc(CAT[k]||k)}</span><span class="tr"><i style="width:${v/max*100}%"></i></span><span class="n">${v}</span></div>`).join("");
-}
-function renderYear(){
-  const list=periodEntries(),s=stats(list);
-  $("yStats").innerHTML=[[s.n,"tasks logged"],[s.days,"days logged"],[s.hrs||"–","hours noted"],[s.wins.length,"key wins"]].map(([a,b])=>`<div class="stat"><b>${a}</b><span>${b}</span></div>`).join("");
-  $("catBars").innerHTML=bars(s.cat);
-  const mx=Math.max(1,...s.mon);
-  $("mBars").innerHTML=s.mon.map((v,i)=>`<div title="${MON[i]}: ${v}" style="height:${v/mx*100}%"></div>`).join("");
-  $("mLab").innerHTML=MON.map(m=>`<span>${m[0]}</span>`).join("");
-  $("wins").innerHTML=s.wins.length?s.wins.map(e=>`<div class="item"><span style="color:var(--win)">★</span><div class="t">${esc(e.text)}<span class="tag">${esc(e.date)}</span></div></div>`).join(""):'<div class="hint">Mark standout work with ★ (or start a line with *) and it appears here.</div>';
-  if(!$("prev").classList.contains("hidden"))$("prev").textContent=reportMd();
-}
-function periodLabel(){const p=$("per").value,y=$("yr").value;return p==="all"?y:$("per").selectedOptions[0].textContent.split(" ")[0]+" "+y}
-function reportMd(){
-  const list=periodEntries(),s=stats(list),who=$("role").value.trim();
-  const topCats=Object.entries(s.cat).sort((a,b)=>b[1]-a[1]);
-  let o=`# Work summary – ${periodLabel()}${who?`\n**${who}**`:""}\n\n`;
-  if(!s.n)return o+"_No entries in this period._\n";
-  o+=`## At a glance\n- ${s.n} tasks logged across ${s.days} working days${s.hrs?`, ${s.hrs} hours explicitly tracked`:""}\n- ${s.wins.length} key wins\n- Main focus areas: ${topCats.slice(0,3).map(([k,v])=>`${CAT[k]} (${Math.round(v/s.n*100)}%)`).join(", ")}\n\n`;
-  o+=`## Effort by area\n`+topCats.map(([k,v])=>`- ${CAT[k]}: ${v}`).join("\n")+"\n\n";
-  if(s.wins.length)o+=`## Key wins\n`+s.wins.map(e=>`- ${e.text} _(${e.date})_`).join("\n")+"\n\n";
-  o+=`## Month-by-month\n`;
-  for(let m=1;m<=12;m++){
-    const ms=list.filter(e=>+e.date.slice(5,7)===m);if(!ms.length)continue;
-    o+=`\n### ${MON[m-1]} (${ms.length} tasks)\n`+ms.map(e=>`- ${e.date.slice(8)} – ${e.win?"★ ":""}${e.text}${e.hrs?` (${e.hrs}h)`:""} [${CAT[e.cat]}]`).join("\n")+"\n";
-  }
-  return o;
-}
-function reportCsv(){
-  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
-  return "\ufeffDate,Task,Category,Hours,Win\n"+periodEntries().map(e=>[e.date,q(e.text),q(CAT[e.cat]),e.hrs??"",e.win?"Yes":""].join(",")).join("\n");
-}
-async function download(name,text){
-  try{
-    if(!dl&&typeof claude==="undefined"){ // plain website (e.g. Vercel): normal browser download
-      const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast("Downloaded "+name);return;
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProofOfWork — Daily Work Log & Appraisal Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .print-card { border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
     }
-    if(!dl)throw 0; await dl.save({filename:name,data:text}); toast("Downloaded "+name)}
-  catch(e){ try{await navigator.clipboard.writeText(text);toast("Download unavailable here – copied to clipboard instead")}catch(_){ $("prev").classList.remove("hidden");$("prev").textContent=text;toast("Select and copy the text below") } }
-}
-function fillYears(){
-  const ys=new Set([today().slice(0,4)]);entries.forEach(e=>ys.add(e.date.slice(0,4)));
-  const cur=$("yr").value||today().slice(0,4);
-  $("yr").innerHTML=[...ys].sort().reverse().map(y=>`<option ${y===cur?"selected":""}>${y}</option>`).join("");
-}
+    .chip-active {
+      background-color: #1e293b !important;
+      color: #ffffff !important;
+      border-color: #1e293b !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen font-sans antialiased">
 
-/* ---------- events ---------- */
-function show(v){$("viewToday").classList.toggle("hidden",v!=="today");$("viewYear").classList.toggle("hidden",v!=="year");$("tabToday").classList.toggle("on",v==="today");$("tabYear").classList.toggle("on",v==="year");if(v==="year"){fillYears();renderYear()}else renderToday()}
-$("tabToday").onclick=()=>show("today");$("tabYear").onclick=()=>show("year");
-$("add").onclick=save;
-$("q").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();save()}});
-$("d").value=today();$("d").onchange=renderToday;
-$("cats").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;pickedCat=b.dataset.c||null;renderCats()};
-$("sugg").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;const q=$("q");q.value=(q.value?q.value.replace(/\n*$/,"\n"):"")+b.dataset.s;q.dispatchEvent(new Event("input",{bubbles:true}));q.focus()};
-$("list").onclick=e=>{
-  const b=e.target.closest("[data-a]");if(!b)return;const id=b.closest(".item").dataset.id,en=entries.get(id);if(!en)return;
-  if(b.dataset.a==="del"){remove(id);renderToday()}else{persist({...en,win:!en.win});renderToday()}
-};
-$("yr").onchange=$("per").onchange=renderYear;
-$("role").value=(()=>{try{return localStorage.getItem(LSR)||""}catch(e){return ""}})();
-$("role").oninput=()=>{try{localStorage.setItem(LSR,$("role").value)}catch(e){}if(!$("prev").classList.contains("hidden"))$("prev").textContent=reportMd()};
-$("copyMd").onclick=async()=>{try{await navigator.clipboard.writeText(reportMd());toast("Report copied – paste it anywhere")}catch(e){$("prev").classList.remove("hidden");$("prev").textContent=reportMd();toast("Copy blocked – select the text below")}};
-$("showFull").onclick=()=>{const p=$("prev");p.classList.toggle("hidden");if(!p.classList.contains("hidden"))p.textContent=reportMd()};
-$("dlMd").onclick=()=>download(`worklog-${periodLabel().replace(/\s+/g,"-")}.md`,reportMd());
-$("dlCsv").onclick=()=>download(`worklog-${periodLabel().replace(/\s+/g,"-")}.csv`,reportCsv());
-$("dlJson").onclick=()=>download("worklog-backup.json",JSON.stringify([...entries.values()],null,1));
-$("imp").onchange=e=>{
-  const f=e.target.files[0];if(!f)return;const r=new FileReader();
-  r.onload=()=>{try{const a=JSON.parse(r.result);let n=0;(Array.isArray(a)?a:[]).forEach(x=>{if(x&&x.id&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&x.text&&!entries.has(x.id)){persist({id:String(x.id),date:x.date,text:String(x.text).slice(0,500),cat:CAT[x.cat]?x.cat:"other",win:!!x.win,hrs:typeof x.hrs==="number"?x.hrs:null,ts:+x.ts||Date.now()});n++}});toast(n+" entries imported");fillYears();renderYear()}catch(_){toast("That file isn't a valid backup")}};
-  r.readAsText(f);e.target.value="";
-};
+  <!-- AUTH OVERLAY -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-5">
+      <div class="text-center">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-indigo-600 text-white font-bold text-lg mb-3">PW</div>
+        <h2 class="text-xl font-bold text-slate-900">Sign in to ProofOfWork</h2>
+        <p class="text-sm text-slate-500 mt-1">Your daily work logs sync securely to your Supabase database.</p>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Work Email</label>
+          <input id="authEmail" type="email" placeholder="you@company.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Password</label>
+          <input id="authPassword" type="password" placeholder="Min. 6 characters" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+      </div>
+      <p id="authError" class="hidden text-xs text-rose-600 bg-rose-50 p-2.5 rounded-lg"></p>
+      <div class="flex flex-col gap-2">
+        <button onclick="handleAuth('signin')" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">Sign In</button>
+        <button onclick="handleAuth('signup')" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm transition">Create New Account</button>
+      </div>
+    </div>
+  </div>
 
-/* ---------- boot ---------- */
-lsLoad().forEach(e=>{if(e&&e.id)entries.set(e.id,e)});
-renderCats();renderToday();
-setStatus("Saved in this browser");
+  <!-- HEADER -->
+  <header class="no-print sticky top-0 z-30 bg-white border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">PW</div>
+        <div>
+          <h1 class="text-base font-bold leading-tight text-slate-900">ProofOfWork</h1>
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <span id="syncStatus" class="inline-flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-blue-500"></span> Connecting...
+            </span>
+            <span id="userBadge" class="hidden text-indigo-600 font-medium truncate max-w-[160px]"></span>
+          </div>
+        </div>
+      </div>
+      <button id="signOutBtn" onclick="handleSignOut()" class="hidden text-xs font-medium text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200">
+        Sign Out
+      </button>
+    </div>
 
-(async()=>{
-  try{
-    const user=await claude.use("user");uid=user?await user.id():null;
-    dbh=await claude.use("db");
-    dl=await claude.use("downloads");
-    if(!uid||!dbh){setStatus("Saved in this browser");return}
-    colRef=dbh.collection("data/users/"+uid+"/entries");
-    const timer=setTimeout(()=>setStatus("Saved in this browser"),10000);
-    colRef.onSnapshot(snap=>{
-      clearTimeout(timer);
-      if(snap.metadata&&snap.metadata.fromCache&&!synced){return}
-      const remote=new Map();snap.docs.forEach(d=>{const v=d.data();if(v&&v.id)remote.set(v.id,{...v})});
-      if(!synced){
-        synced=true;
-        entries.forEach((e,id)=>{if(!remote.has(id)){colRef.doc(id).set(e).catch(()=>{})}});   // upload anything saved on this device before sign-in
-        remote.forEach((e,id)=>entries.set(id,e));
-      }else{
-        const keep=[...entries.keys()].filter(id=>!remote.has(id));
-        keep.forEach(id=>{ /* unsynced local rows stay until their write lands */ });
-        remote.forEach((e,id)=>entries.set(id,e));
+    <!-- NAVIGATION TABS -->
+    <nav class="max-w-5xl mx-auto px-4 flex gap-1 overflow-x-auto pb-2">
+      <button data-tab="log" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap bg-indigo-50 text-indigo-700">⚡ Quick Log</button>
+      <button data-tab="timeline" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap text-slate-600 hover:bg-slate-100">📅 History</button>
+      <button data-tab="report" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap text-slate-600 hover:bg-slate-100">🏆 Year-End Report</button>
+      <button data-tab="supervisor" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap text-slate-600 hover:bg-slate-100">👔 Supervisor View</button>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-5xl mx-auto px-4 py-6">
+
+    <!-- 1. QUICK DAILY LOG (< 1 MIN) -->
+    <section id="tab-log" class="tab-panel space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Log today’s work in under 60 seconds</h2>
+            <p class="text-sm text-slate-500">Tap a category, write one line, and build your year-end proof.</p>
+          </div>
+          <span id="saveIndicator" class="text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">Ready to log</span>
+        </div>
+
+        <form id="logForm" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">Date</label>
+              <input id="logDate" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">Hours Spent</label>
+              <select id="logHours" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="0.5">0.5 hr</option>
+                <option value="1" selected>1 hr</option>
+                <option value="2">2 hrs</option>
+                <option value="3">3 hrs</option>
+                <option value="4">4 hrs</option>
+                <option value="6">6 hrs</option>
+                <option value="8">8 hrs (Full Day)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">Category</label>
+            <div id="categoryChips" class="flex flex-wrap gap-2">
+              <button type="button" data-val="Delivery & Execution" class="cat-chip chip-active px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 transition">Delivery & Execution</button>
+              <button type="button" data-val="Issue Resolution" class="cat-chip px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Issue Resolution</button>
+              <button type="button" data-val="Stakeholder / Client" class="cat-chip px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Stakeholder / Client</button>
+              <button type="button" data-val="Process Improvement" class="cat-chip px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Process Improvement</button>
+              <button type="button" data-val="Reporting & MIS" class="cat-chip px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Reporting & MIS</button>
+              <button type="button" data-val="Team Support" class="cat-chip px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Team Support</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">What did you complete today? *</label>
+            <input id="logTask" type="text" required placeholder="e.g., Resolved 12 escalated vendor invoices before monthly cutoff" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">Measurable Outcome / Impact (optional)</label>
+            <input id="logOutcome" type="text" placeholder="e.g., Prevented SLA breach and saved ~4 hrs of manual reconciliation" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">Impact Level</label>
+            <div class="flex gap-2">
+              <button type="button" data-val="High" class="impact-chip flex-1 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700">🔥 High</button>
+              <button type="button" data-val="Medium" class="impact-chip chip-active flex-1 py-2.5 rounded-xl text-xs font-semibold border border-slate-200">⚡ Medium</button>
+              <button type="button" data-val="Low" class="impact-chip flex-1 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700">✅ Routine</button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition">
+            Save Work Log
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 2. TIMELINE & HISTORY -->
+    <section id="tab-timeline" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <input id="searchInput" type="text" placeholder="Search logs, categories, or outcomes..." class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <select id="filterImpact" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm">
+          <option value="All">All Impact Levels</option>
+          <option value="High">High Impact</option>
+          <option value="Medium">Medium Impact</option>
+          <option value="Low">Routine</option>
+        </select>
+        <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Export CSV</button>
+      </div>
+      <div id="timelineList" class="space-y-3"></div>
+    </section>
+
+    <!-- 3. YEAR-END APPRAISAL REPORT -->
+    <section id="tab-report" class="tab-panel hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-2">
+          <label class="text-xs font-semibold text-slate-600">Period:</label>
+          <select id="reportQuarter" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm">
+            <option value="ALL">Full Year</option>
+            <option value="Q1">Q1 (Jan–Mar)</option>
+            <option value="Q2">Q2 (Apr–Jun)</option>
+            <option value="Q3">Q3 (Jul–Sep)</option>
+            <option value="Q4">Q4 (Oct–Dec)</option>
+          </select>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="copySummary()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Copy Summary</button>
+          <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50">Print / PDF</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="print-card bg-white rounded-2xl border border-slate-200 p-4">
+          <div class="text-xs text-slate-500 font-medium">Total Logs</div>
+          <div id="kpiTotal" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="print-card bg-white rounded-2xl border border-slate-200 p-4">
+          <div class="text-xs text-slate-500 font-medium">High-Impact Wins</div>
+          <div id="kpiHigh" class="text-2xl font-bold text-indigo-600 mt-1">0</div>
+        </div>
+        <div class="print-card bg-white rounded-2xl border border-slate-200 p-4">
+          <div class="text-xs text-slate-500 font-medium">Total Hours</div>
+          <div id="kpiHours" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="print-card bg-white rounded-2xl border border-slate-200 p-4">
+          <div class="text-xs text-slate-500 font-medium">Supervisor Approved</div>
+          <div id="kpiAck" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
+        </div>
+      </div>
+
+      <div class="print-card bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+        <h3 class="text-sm font-bold text-slate-900">Effort Distribution by Category</h3>
+        <div id="categoryBars" class="space-y-2.5"></div>
+      </div>
+
+      <div class="print-card bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+        <h3 class="text-sm font-bold text-slate-900">Appraisal-Ready Self-Review Summary</h3>
+        <textarea id="summaryBox" rows="8" readonly class="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 leading-relaxed focus:outline-none"></textarea>
+      </div>
+    </section>
+
+    <!-- 4. SUPERVISOR REVIEW VIEW -->
+    <section id="tab-supervisor" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Supervisor Review & Sign-Off</h2>
+          <p class="text-sm text-slate-500">Acknowledge key wins and leave 1-line notes throughout the year.</p>
+        </div>
+        <select id="supervisorFilter" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm">
+          <option value="all">All Entries</option>
+          <option value="pending">Needs Review</option>
+          <option value="done">Acknowledged</option>
+        </select>
+      </div>
+      <div id="supervisorList" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. SUPABASE CONFIGURATION (Your Revised Live Project)
+    // =========================================================================
+    const SUPABASE_URL = 'https://ntphtctbbgkammmlwggl.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_Ag1bknqDZzDqwXv3AU3UdQ_EFVECZ77';
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentUser = null;
+    let logs = [];
+    let selectedCategory = 'Delivery & Execution';
+    let selectedImpact = 'Medium';
+
+    document.getElementById('logDate').value = new Date().toISOString().split('T')[0];
+
+    async function init() {
+      setupUIListeners();
+      updateSyncUI('connecting');
+
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) {
+        currentUser = session.user;
+        document.getElementById('authModal').classList.add('hidden');
+        document.getElementById('signOutBtn').classList.remove('hidden');
+        document.getElementById('userBadge').textContent = currentUser.email;
+        document.getElementById('userBadge').classList.remove('hidden');
+        updateSyncUI('cloud');
+        await loadLogs();
+      } else {
+        document.getElementById('authModal').classList.remove('hidden');
+        updateSyncUI('offline');
       }
-      lsSave();setStatus("Saved ✓ to your account",true);
-      if(!$("viewYear").classList.contains("hidden")){fillYears();renderYear()}else renderToday();
-    },()=>setStatus("Saved in this browser"));
-  }catch(e){setStatus("Saved in this browser")}
-})();
-</script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+    }
+
+    function updateSyncUI(state) {
+      const el = document.getElementById('syncStatus');
+      if (state === 'cloud') {
+        el.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Supabase Live Sync';
+      } else if (state === 'connecting') {
+        el.innerHTML = '<span class="w-2 h-2 rounded-full bg-blue-500"></span> Connecting...';
+      } else {
+        el.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span> Signed Out';
+      }
+    }
+
+    async function handleAuth(mode) {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const errEl = document.getElementById('authError');
+      errEl.classList.add('hidden');
+
+      if (!email || !password) {
+        errEl.textContent = 'Please enter both email and password.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const res = mode === 'signup'
+        ? await sb.auth.signUp({ email, password })
+        : await sb.auth.signInWithPassword({ email, password });
+
+      if (res.error) {
+        errEl.textContent = res.error.message;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (res.data.session) {
+        currentUser = res.data.user;
+        document.getElementById('authModal').classList.add('hidden');
+        document.getElementById('signOutBtn').classList.remove('hidden');
+        document.getElementById('userBadge').textContent = currentUser.email;
+        document.getElementById('userBadge').classList.remove('hidden');
+        updateSyncUI('cloud');
+        await loadLogs();
+      } else {
+        errEl.textContent = 'Account created! Check your email to confirm, then sign in.';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    async function handleSignOut() {
+      await sb.auth.signOut();
+      location.reload();
+    }
+
+    async function loadLogs() {
+      const { data, error } = await sb
+        .from('work_logs')
+        .select('*')
+        .order('log_date', { ascending: false });
+      if (!error && data) logs = data;
+      renderAll();
+    }
+
+    async function addLog(e) {
+      e.preventDefault();
+      const indicator = document.getElementById('saveIndicator');
+      indicator.textContent = 'Saving...';
+
+      const entry = {
+        user_id: currentUser.id,
+        log_date: document.getElementById('logDate').value,
+        category: selectedCategory,
+        task_title: document.getElementById('logTask').value.trim(),
+        outcome: document.getElementById('logOutcome').value.trim(),
+        impact_level: selectedImpact,
+        hours: parseFloat(document.getElementById('logHours').value) || 1,
+        supervisor_acknowledged: false,
+        supervisor_note: ''
+      };
+
+      const { data, error } = await sb
+        .from('work_logs')
+        .insert([entry])
+        .select()
+        .single();
+
+      if (error) {
+        alert('Save failed: ' + error.message);
+        indicator.textContent = 'Error saving';
+        return;
+      }
+
+      logs.unshift(data);
+      document.getElementById('logTask').value = '';
+      document.getElementById('logOutcome').value = '';
+      indicator.textContent = '✓ Saved to cloud';
+      setTimeout(() => { indicator.textContent = 'Ready to log'; }, 2500);
+      renderAll();
+    }
+
+    async function deleteLog(id) {
+      if (!confirm('Delete this work log?')) return;
+      await sb.from('work_logs').delete().eq('id', id);
+      logs = logs.filter(l => l.id !== id);
+      renderAll();
+    }
+
+    async function updateReview(id, acknowledged, note) {
+      const target = logs.find(l => l.id === id);
+      if (!target) return;
+      target.supervisor_acknowledged = acknowledged;
+      target.supervisor_note = note;
+
+      await sb.from('work_logs').update({
+        supervisor_acknowledged: acknowledged,
+        supervisor_note: note,
+        updated_at: new Date().toISOString()
+      }).eq('id', id);
+      renderAll();
+    }
+
+    function setupUIListeners() {
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.nav-tab').forEach(b => {
+            b.className = 'nav-tab px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap text-slate-600 hover:bg-slate-100';
+          });
+          btn.className = 'nav-tab px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap bg-indigo-50 text-indigo-700';
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+          document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+        });
+      });
+
+      document.querySelectorAll('.cat-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('chip-active'));
+          chip.classList.add('chip-active');
+          selectedCategory = chip.dataset.val;
+        });
+      });
+
+      document.querySelectorAll('.impact-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('.impact-chip').forEach(c => c.classList.remove('chip-active'));
+          chip.classList.add('chip-active');
+          selectedImpact = chip.dataset.val;
+        });
+      });
+
+      document.getElementById('logForm').addEventListener('submit', addLog);
+      document.getElementById('searchInput').addEventListener('input', renderTimeline);
+      document.getElementById('filterImpact').addEventListener('change', renderTimeline);
+      document.getElementById('reportQuarter').addEventListener('change', renderReport);
+      document.getElementById('supervisorFilter').addEventListener('change', renderSupervisor);
+    }
+
+    function renderAll() {
+      renderTimeline();
+      renderReport();
+      renderSupervisor();
+    }
+
+    function impactBadge(level) {
+      if (level === 'High') return 'bg-rose-50 text-rose-700 border-rose-200';
+      if (level === 'Medium') return 'bg-amber-50 text-amber-700 border-amber-200';
+      return 'bg-slate-100 text-slate-600 border-slate-200';
+    }
+
+    function renderTimeline() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const imp = document.getElementById('filterImpact').value;
+      const filtered = logs.filter(l => {
+        const matchImp = imp === 'All' || l.impact_level === imp;
+        const matchQ = !q ||
+          l.task_title.toLowerCase().includes(q) ||
+          l.category.toLowerCase().includes(q) ||
+          (l.outcome || '').toLowerCase().includes(q);
+        return matchImp && matchQ;
+      });
+
+      const container = document.getElementById('timelineList');
+      if (!filtered.length) {
+        container.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">No logs yet. Add your first daily entry!</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(l => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold text-slate-500">${l.log_date}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700">${l.category}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${impactBadge(l.impact_level)}">${l.impact_level}</span>
+              <span class="text-xs text-slate-400">${l.hours} hr</span>
+              ${l.supervisor_acknowledged ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">✓ Supervisor Ack</span>' : ''}
+            </div>
+            <p class="text-sm font-semibold text-slate-900">${l.task_title}</p>
+            ${l.outcome ? `<p class="text-xs text-slate-600">Impact: ${l.outcome}</p>` : ''}
+            ${l.supervisor_note ? `<p class="text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg inline-block mt-1">Supervisor: ${l.supervisor_note}</p>` : ''}
+          </div>
+          <button onclick="deleteLog('${l.id}')" class="text-xs text-rose-500 hover:text-rose-700 font-medium self-start">Delete</button>
+        </div>
+      `).join('');
+    }
+
+    function filterByQuarter(list, qtr) {
+      if (qtr === 'ALL') return list;
+      return list.filter(l => {
+        const m = parseInt(l.log_date.split('-')[1], 10);
+        if (qtr === 'Q1') return m >= 1 && m <= 3;
+        if (qtr === 'Q2') return m >= 4 && m <= 6;
+        if (qtr === 'Q3') return m >= 7 && m <= 9;
+        return m >= 10 && m <= 12;
+      });
+    }
+
+    function renderReport() {
+      const qtr = document.getElementById('reportQuarter').value;
+      const subset = filterByQuarter(logs, qtr);
+
+      const totalHours = subset.reduce((s, l) => s + Number(l.hours || 0), 0);
+      const highCount = subset.filter(l => l.impact_level === 'High').length;
+      const ackCount = subset.filter(l => l.supervisor_acknowledged).length;
+
+      document.getElementById('kpiTotal').textContent = subset.length;
+      document.getElementById('kpiHigh').textContent = highCount;
+      document.getElementById('kpiHours').textContent = totalHours.toFixed(1);
+      document.getElementById('kpiAck').textContent = ackCount;
+
+      const counts = {};
+      subset.forEach(l => { counts[l.category] = (counts[l.category] || 0) + Number(l.hours || 0); });
+      const maxH = Math.max(...Object.values(counts), 1);
+      const barsEl = document.getElementById('categoryBars');
+      barsEl.innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([cat, hrs]) => `
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-medium text-slate-700">${cat}</span>
+            <span class="text-slate-500">${hrs.toFixed(1)} hrs</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full bg-indigo-600 rounded-full" style="width:${(hrs / maxH) * 100}%"></div>
+          </div>
+        </div>
+      `).join('') || '<p class="text-xs text-slate-400">No data for this period.</p>';
+
+      const highlights = subset
+        .filter(l => l.impact_level === 'High')
+        .slice(0, 8)
+        .map(l => `• [${l.log_date}] ${l.task_title}${l.outcome ? ' — ' + l.outcome : ''}`)
+        .join('\n');
+
+      document.getElementById('summaryBox').value =
+        `Performance Summary (${qtr === 'ALL' ? 'Full Year' : qtr})\n` +
+        `Logged Entries: ${subset.length} | Total Hours: ${totalHours.toFixed(1)} | High-Impact Wins: ${highCount} | Supervisor Acknowledged: ${ackCount}\n\n` +
+        `Key Highlights:\n${highlights || '• Add High-Impact logs to populate highlights automatically.'}`;
+    }
+
+    function renderSupervisor() {
+      const f = document.getElementById('supervisorFilter').value;
+      const subset = logs.filter(l => {
+        if (f === 'pending') return !l.supervisor_acknowledged;
+        if (f === 'done') return l.supervisor_acknowledged;
+        return true;
+      });
+
+      const el = document.getElementById('supervisorList');
+      el.innerHTML = subset.map(l => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 text-xs text-slate-500">
+                <span>${l.log_date}</span>
+                <span>•</span>
+                <span class="font-medium text-indigo-600">${l.category}</span>
+              </div>
+              <p class="text-sm font-semibold text-slate-900 mt-0.5">${l.task_title}</p>
+              ${l.outcome ? `<p class="text-xs text-slate-600">${l.outcome}</p>` : ''}
+            </div>
+            <button onclick="updateReview('${l.id}', ${!l.supervisor_acknowledged}, document.getElementById('note-${l.id}').value)"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${l.supervisor_acknowledged ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-900 text-white hover:bg-slate-800'}">
+              ${l.supervisor_acknowledged ? '✓ Acknowledged' : 'Acknowledge Win'}
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <input id="note-${l.id}" type="text" value="${(l.supervisor_note || '').replace(/"/g, '"')}" placeholder="Add a 1-line supervisor note..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button onclick="updateReview('${l.id}', ${l.supervisor_acknowledged}, document.getElementById('note-${l.id}').value)" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100">Save Note</button>
+          </div>
+        </div>
+      `).join('') || '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Nothing in this filter.</div>';
+    }
+
+    function copySummary() {
+      const box = document.getElementById('summaryBox');
+      box.select();
+      navigator.clipboard.writeText(box.value);
+      alert('Summary copied to clipboard!');
+    }
+
+    function exportCSV() {
+      const header = ['Date', 'Category', 'Task', 'Outcome', 'Impact', 'Hours', 'Supervisor Acknowledged', 'Supervisor Note'];
+      const rows = logs.map(l => [
+        l.log_date, l.category, l.task_title, l.outcome || '', l.impact_level, l.hours,
+        l.supervisor_acknowledged ? 'Yes' : 'No', l.supervisor_note || ''
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'proof_of_work_logs.csv';
+      a.click();
+    }
+
+    init();
+  </script>
 </body>
 </html>
